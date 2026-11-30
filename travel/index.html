@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d1018">
   <title>旅行唱片 · 相册</title>
-  <link rel="stylesheet" href="album.css?v=26">
+  <link rel="stylesheet" href="album.css?v=27">
   <link rel="stylesheet" href="book.css?v=9">
   <script src="vendor/page-flip.browser.js" defer></script>
   <script src="https://my-wedding-poster-library.yuyanp52.workers.dev/media/assets/asset-travel-639051c339c734137f9f3490f68805aa123aa98def36d100622f2e3e77e162d5" integrity="sha256-Y5BRwznHNBN/nzSQ9ogFqhI6qY3vNtEAYi8uPnfhYtU=" crossorigin="anonymous" defer></script>
@@ -27,21 +27,21 @@
     </header>
 
     <section class="collection" aria-label="旅行专辑">
-      <div class="deck">
-        <button id="prev-album" class="deck-arrow deck-prev" type="button" aria-label="上一张专辑"><span aria-hidden="true">‹</span></button>
-        <div class="track" id="track" aria-label="专辑封面">
-          <div class="album-rail" id="album-rail"></div>
-        </div>
-        <button id="next-album" class="deck-arrow deck-next" type="button" aria-label="下一张专辑"><span aria-hidden="true">›</span></button>
+      <div class="track" id="track" aria-label="专辑封面">
+        <div class="album-rail" id="album-rail"></div>
       </div>
 
       <div class="album-info">
-        <div class="album-caption" aria-live="polite" aria-atomic="true">
-          <h2 id="album-title"></h2>
-          <p class="album-details">
-            <time id="album-date"></time><span aria-hidden="true">·</span>
-            <span id="album-place"></span>
-          </p>
+        <div class="album-switcher">
+          <button id="prev-album" class="album-arrow" type="button" aria-label="上一张专辑"><span aria-hidden="true">‹</span></button>
+          <div class="album-caption" aria-live="polite" aria-atomic="true">
+            <h2 id="album-title"></h2>
+            <p class="album-details">
+              <time id="album-date"></time><span aria-hidden="true">·</span>
+              <span id="album-place"></span>
+            </p>
+          </div>
+          <button id="next-album" class="album-arrow" type="button" aria-label="下一张专辑"><span aria-hidden="true">›</span></button>
         </div>
         <div class="positions" id="positions" role="group" aria-label="选择专辑"></div>
       </div>
