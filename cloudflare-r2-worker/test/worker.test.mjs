@@ -49,6 +49,14 @@ class MockR2Bucket {
     return record ? new MockR2Object(record) : null;
   }
 
+  async list({prefix, cursor}) {
+    const keys = [...this.records.keys()].filter(key => key.startsWith(prefix));
+    const offset = Number(cursor ?? 0);
+    const objects = keys.slice(offset, offset + 2).map(key => ({key}));
+    const next = offset + objects.length;
+    return {objects, truncated: next < keys.length, cursor: String(next)};
+  }
+
   async delete(key) {
     this.records.delete(key);
   }
@@ -74,6 +82,30 @@ function authorized(path, options = {}) {
   headers.set('Authorization', 'Bearer test-upload-token');
   return request(path, { ...options, headers });
 }
+
+test('travel cover catalog reads existing cover records across pages', async () => {
+  const env = makeEnv();
+  const photo = 'https://poster-worker.example/media/assets/asset-travel-' + 'a'.repeat(64);
+  const replacement = 'https://poster-worker.example/media/assets/asset-travel-' + 'b'.repeat(64);
+  const key = suffix => 'assets/asset-travel-cover-v1-' + suffix;
+  await env.POSTERS.put(key('sea'), JSON.stringify({photo}));
+  await env.POSTERS.put(key('bad-json'), 'invalid json');
+  await env.POSTERS.put(key('sand'), JSON.stringify({photo: replacement}));
+  await env.POSTERS.put('assets/asset-not-a-travel-cover', JSON.stringify({photo}));
+  const result = await worker.fetch(request('/api/travel-covers'), env);
+  assert.equal(result.status, 200);
+  assert.equal(result.headers.get('Cache-Control'), 'no-store');
+  assert.deepEqual(await result.json(), {
+    covers: {'asset-travel-cover-v1-sea': photo, 'asset-travel-cover-v1-sand': replacement},
+  });
+
+  const update = await worker.fetch(authorized('/api/assets/asset-travel-cover-v1-sea', {
+    method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({photo: replacement}),
+  }), env);
+  assert.equal(update.status, 200);
+  const refreshed = await worker.fetch(request('/api/travel-covers'), env);
+  assert.equal((await refreshed.json()).covers['asset-travel-cover-v1-sea'], replacement);
+});
 
 test('R2 poster lifecycle, authorization, CORS and limits', async () => {
   const env = makeEnv();

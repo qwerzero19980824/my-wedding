@@ -8,11 +8,15 @@ const coverAuth = get('cover-auth');
 const coverPassword = get('cover-password');
 const coverAuthStatus = get('cover-auth-status');
 const coverAuthSubmit = get('cover-auth-submit');
+const coverCacheKey = 'travel-cloud-covers-v1';
 const defaultCoverIndexes = travelAlbums.map(album => album.coverIndex);
 const coverReads = new Map();
 const resolvedCovers = new Set();
+const coverWrites = new Map();
 
 let coverRefresh;
+let coverRevision = 0;
+let useIndividualCoverReads = false;
 let editingCovers = false;
 let coverToken = '';
 let authRequest;
@@ -28,10 +32,41 @@ function applyCover(albumIndex, photoIndex) {
   const album = travelAlbums[albumIndex];
   album.coverIndex = photoIndex;
   const photo = album.photos[photoIndex];
+  const thumbnail = hostedCovers ? photo.replace(/\/asset-travel-([a-f0-9]{64})$/, '/asset-travel-thumb-v1-$1') : photo;
   for (const image of cases[albumIndex].face.querySelectorAll('.cover-image')) {
-    if (image.getAttribute('src') !== photo) image.src = photo;
+    if (image.dataset.coverPhoto === photo) continue;
+    image.dataset.coverPhoto = photo;
+    image.onerror = thumbnail === photo ? null : () => {
+      image.onerror = null;
+      image.src = photo;
+    };
+    image.src = thumbnail;
   }
   if (book.open && bookAlbum === album) syncCoverTools();
+}
+
+function recoverCachedCovers() {
+  if (!hostedCovers) return;
+  try {
+    const cache = JSON.parse(localStorage.getItem(coverCacheKey));
+    travelAlbums.forEach((album, index) => {
+      const photoIndex = album.photos.indexOf(cache?.[coverRecord(album)]);
+      if (photoIndex < 0) return;
+      resolvedCovers.add(index);
+      applyCover(index, photoIndex);
+    });
+  } catch {}
+}
+
+function storeCoverCache() {
+  if (!hostedCovers) return;
+  try {
+    const entries = [...resolvedCovers].map(index => {
+      const album = travelAlbums[index];
+      return [coverRecord(album), album.photos[album.coverIndex]];
+    });
+    localStorage.setItem(coverCacheKey, JSON.stringify(Object.fromEntries(entries)));
+  } catch {}
 }
 
 async function fetchCover(url, options, timeoutMs = 12000) {
@@ -44,16 +79,27 @@ async function fetchCover(url, options, timeoutMs = 12000) {
   }
 }
 
+async function retryCoverRead(read) {
+  try {
+    return await read();
+  } catch {
+    await new Promise(resolve => setTimeout(resolve, 650));
+    return read();
+  }
+}
+
 async function readCover(albumIndex) {
   const album = travelAlbums[albumIndex];
   const key = coverRecord(album);
   let photo;
   if (hostedCovers) {
     // The existing media route also serves immutable images. Fetch this mutable record fresh.
-    const response = await fetchCover(coverMedia + key + '?cover=' + Date.now(), {cache: 'no-store'}, 5000);
-    if (response.status === 404) return -1;
-    if (!response.ok) throw new Error('Could not read cover');
-    photo = (await response.json()).photo;
+    photo = await retryCoverRead(async () => {
+      const response = await fetchCover(coverMedia + key + '?cover=' + Date.now(), {cache: 'no-store'}, 4000);
+      if (response.status === 404) return;
+      if (!response.ok) throw new Error('Could not read cover');
+      return (await response.json()).photo;
+    });
   } else {
     photo = localStorage.getItem(key);
   }
@@ -80,6 +126,42 @@ function loadCover(albumIndex, refresh) {
 
 function refreshShelfCovers(refresh = false) {
   if (coverRefresh) return coverRefresh;
+  coverRefresh = refreshCoverChoices(refresh)
+    .finally(() => { coverRefresh = undefined; });
+  return coverRefresh;
+}
+
+async function refreshCoverChoices(refresh) {
+  if (hostedCovers && !useIndividualCoverReads) {
+    const revision = coverRevision;
+    try {
+      const covers = await retryCoverRead(async () => {
+        const response = await fetchCover(coverStorage + '/api/travel-covers', {cache: 'no-store'}, 4000);
+        if ([401, 404, 405].includes(response.status)) return null;
+        if (!response.ok) throw new Error('Could not read cover catalog');
+        const data = (await response.json()).covers;
+        if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid cover catalog');
+        return data;
+      });
+      if (covers) {
+        travelAlbums.forEach((album, index) => {
+          if (index === savingCoverIndex || (coverWrites.get(index) ?? 0) > revision) return;
+          const photoIndex = album.photos.indexOf(covers[coverRecord(album)]);
+          resolvedCovers.add(index);
+          applyCover(index, photoIndex >= 0 ? photoIndex : defaultCoverIndexes[index]);
+        });
+        storeCoverCache();
+        return;
+      }
+      useIndividualCoverReads = true;
+    } catch {
+      travelAlbums.forEach((album, index) => {
+        if (!resolvedCovers.has(index) && index !== savingCoverIndex) applyCover(index, defaultCoverIndexes[index]);
+      });
+      return;
+    }
+  }
+
   const remaining = new Set(travelAlbums.keys());
 
   async function readNextCover() {
@@ -90,14 +172,13 @@ function refreshShelfCovers(refresh = false) {
         if (nearest === undefined || Math.abs(index - center) < Math.abs(nearest - center)) nearest = index;
       }
       remaining.delete(nearest);
-      await loadCover(nearest, refresh);
+      await loadCover(nearest, refresh || useIndividualCoverReads);
     }
   }
 
-  // Keep browsing independent from network requests, without starting 36 fetches at once.
-  coverRefresh = Promise.all(Array.from({length: hostedCovers ? 6 : 1}, readNextCover))
-    .finally(() => { coverRefresh = undefined; });
-  return coverRefresh;
+  // Older Worker deployments can still serve the per-album settings.
+  await Promise.all(Array.from({length: hostedCovers ? 6 : 1}, readNextCover));
+  storeCoverCache();
 }
 
 function syncCoverTools() {
@@ -223,8 +304,10 @@ async function saveBookCover(photoIndex) {
     } else {
       localStorage.setItem(key, photo);
     }
+    coverWrites.set(albumIndex, ++coverRevision);
     resolvedCovers.add(albumIndex);
     applyCover(albumIndex, photoIndex);
+    storeCoverCache();
     feedback('已设为封面');
   } catch {
     feedback('保存失败，请重试。');
@@ -244,4 +327,5 @@ window.addEventListener('pageshow', event => {
   if (event.persisted) refreshShelfCovers(true);
 });
 window.addEventListener('online', () => refreshShelfCovers(true));
+recoverCachedCovers();
 refreshShelfCovers();

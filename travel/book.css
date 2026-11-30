@@ -22,6 +22,7 @@
 #book::backdrop { background: transparent; }
 #book.is-cover-moving :is(.book-scene, .book-volume, .book-header, .book-footer) { opacity: 0; }
 #book.is-cover-moving .book-stage { pointer-events: none; }
+#book.is-cover-moving .book-page-nav { visibility: hidden; }
 
 #book[data-theme="harbour-city"] {
   --desk: #22232b;

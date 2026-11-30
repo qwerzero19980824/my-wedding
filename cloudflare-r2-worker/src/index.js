@@ -1,5 +1,6 @@
 const CATALOG_KEY = '_system/posters.json';
 const SITE_STATE_KEY = '_system/site-state.json';
+const TRAVEL_COVER_PREFIX = 'assets/asset-travel-cover-v1-';
 const SITE_STATE_STORAGE_KEYS = [
   'wedding_veil_config_v2',
   'wedding_content_v1',
@@ -161,6 +162,34 @@ async function serveAsset(env, id) {
   return new Response(object.body, { headers });
 }
 
+async function readTravelCovers(env) {
+  const keys = [];
+  let cursor;
+  do {
+    const page = await env.POSTERS.list({prefix: TRAVEL_COVER_PREFIX, cursor});
+    keys.push(...page.objects.map(object => object.key));
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+
+  const covers = {};
+  for (let start = 0; start < keys.length; start += 5) {
+    await Promise.all(keys.slice(start, start + 5).map(async key => {
+      const object = await env.POSTERS.get(key);
+      if (!object || object.size > 1024) return;
+      let photo;
+      try {
+        photo = (await object.json())?.photo;
+      } catch {
+        return;
+      }
+      if (typeof photo === 'string' && /^https:\/\/[^/]+\/media\/assets\/asset-travel-[a-f0-9]{64}$/.test(photo)) {
+        covers[key.slice('assets/'.length)] = photo;
+      }
+    }));
+  }
+  return covers;
+}
+
 async function serveAmapChinaBackground(env) {
   const key = String(env.AMAP_WEB_SERVICE_KEY || '').trim();
   if (!key) return json({ error: 'amap-key-not-configured' }, 503);
@@ -188,6 +217,10 @@ async function handleApi(request, env, url) {
 
   if (request.method === 'GET' && url.pathname === '/api/site-state') {
     return json({ state: await readSiteState(env) });
+  }
+
+  if (request.method === 'GET' && url.pathname === '/api/travel-covers') {
+    return json({ covers: await readTravelCovers(env) }, 200, {'Cache-Control': 'no-store'});
   }
 
   if (!isAuthorized(request, env)) return json({ error: 'unauthorized' }, 401);

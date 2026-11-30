@@ -8,7 +8,15 @@ const bookBack = get('close-book');
 const bookPrev = get('book-prev');
 const bookNext = get('book-next');
 const pageText = get('book-page');
+const readingStorageKey = 'travel-reading-positions-v1';
 const readingPositions = new Map();
+
+try {
+  const saved = JSON.parse(localStorage.getItem(readingStorageKey));
+  for (const [title, page] of Object.entries(saved ?? {})) {
+    if (Number.isInteger(page) && page >= 0) readingPositions.set(title, page);
+  }
+} catch {}
 
 let bookAlbum;
 let edition;
@@ -33,10 +41,22 @@ function photoSource(album, bookEdition, number) {
   return bookEdition.artwork?.[number] ?? album.photos[number - 1];
 }
 
+function readingPage(album) {
+  return Math.max(0, Math.min(album.photos.length - 1, readingPositions.get(album.title) ?? 0));
+}
+
+function rememberReadingPage(title, page) {
+  if ((readingPositions.get(title) ?? 0) === page) return;
+  readingPositions.set(title, page);
+  try {
+    localStorage.setItem(readingStorageKey, JSON.stringify(Object.fromEntries(readingPositions)));
+  } catch {}
+}
+
 function prepareOpeningSpread(album) {
   clearTimeout(pagePreviewTimer);
   pagePreviewTimer = setTimeout(() => {
-    const firstPage = readingPositions.get(album.title) ?? 0;
+    const firstPage = readingPage(album);
     const spreadStart = firstPage - firstPage % 2;
     pagePreviews = new Map(bookPhotoNumbers(album).slice(spreadStart, spreadStart + 2).map(number => {
       const source = photoSource(album, travelBooks[album.title], number);
@@ -103,9 +123,10 @@ function syncPageControls() {
   const lastVisible = Math.min(page + space, leafCount);
   const range = space > 1 && page + 1 !== lastVisible ? `${page + 1}–${lastVisible}` : page + 1;
   pageText.textContent = `${range} / ${leafCount} 页`;
-  readingPositions.set(bookAlbum.title, page);
-  bookPrev.disabled = page === 0;
-  bookNext.disabled = lastVisible >= leafCount;
+  rememberReadingPage(bookAlbum.title, page);
+  const unavailable = busy || book.classList.contains('is-cover-moving');
+  bookPrev.disabled = unavailable || page === 0;
+  bookNext.disabled = unavailable || lastVisible >= leafCount;
   book.dispatchEvent(new Event('bookpagechange'));
 }
 
@@ -121,7 +142,7 @@ function mountBook(size) {
   host.append(...bookLeaves);
   bookStage.replaceChildren(host);
 
-  const page = readingPositions.get(bookAlbum.title) ?? 0;
+  const page = readingPage(bookAlbum);
   warmBookPages(page);
   dimensions = size;
   busy = false;
@@ -149,7 +170,7 @@ function mountBook(size) {
   player.on('changeState', event => {
     if (player !== flip) return;
     busy = event.data !== 'read';
-    book.dispatchEvent(new Event('bookpagechange'));
+    syncPageControls();
   });
   player.loadFromHTML(bookLeaves);
   syncPageControls();
@@ -159,12 +180,14 @@ function mountBook(size) {
 function clearCoverMotion() {
   book.classList.remove('is-cover-moving');
   bookStage.inert = false;
-  if (!coverMotion) return;
-  const motion = coverMotion;
-  coverMotion = undefined;
-  motion.sourceCase.classList.remove('is-in-flight');
-  motion.animations.forEach(animation => animation.cancel());
-  motion.cover.remove();
+  if (coverMotion) {
+    const motion = coverMotion;
+    coverMotion = undefined;
+    motion.sourceCase.classList.remove('is-in-flight');
+    motion.animations.forEach(animation => animation.cancel());
+    motion.cover.remove();
+  }
+  syncPageControls();
 }
 
 function finishCoverMotion() {
