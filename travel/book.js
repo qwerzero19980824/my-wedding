@@ -26,6 +26,7 @@ let flip;
 let dimensions;
 let bookLeaves = [];
 let busy = false;
+let pageTouch;
 let coverMotion;
 let pagePreviewTimer;
 let pagePreviews = new Map();
@@ -316,11 +317,59 @@ function openTravelBook(index, opener) {
   bookBack.focus({preventScroll: true});
 }
 
-function turnPage(offset) {
+function turnPage(offset, corner = 'bottom') {
   if (!flip || busy || coverMotion) return;
-  if (offset < 0 && !bookPrev.disabled) flip.flipPrev('bottom');
-  if (offset > 0 && !bookNext.disabled) flip.flipNext('bottom');
+  if (offset < 0 && !bookPrev.disabled) flip.flipPrev(corner);
+  if (offset > 0 && !bookNext.disabled) flip.flipNext(corner);
 }
+
+// Own touch gestures on the photo surface. Capture prevents the book engine
+// from also handling the same gesture with its shorter swipe timeout.
+bookStage.addEventListener('touchstart', event => {
+  event.stopPropagation();
+  pageTouch = undefined;
+  if (event.touches.length !== 1 || !book.open || !flip || busy || coverMotion) return;
+  const {identifier, clientX, clientY} = event.touches[0];
+  const stage = bookStage.getBoundingClientRect();
+  const corner = clientY < stage.top + stage.height / 2 ? 'top' : 'bottom';
+  pageTouch = {identifier, x: clientX, y: clientY, started: event.timeStamp, corner};
+}, {capture: true, passive: true});
+
+bookStage.addEventListener('touchmove', event => {
+  event.stopPropagation();
+  if (event.touches.length !== 1) pageTouch = undefined;
+  if (!pageTouch) return;
+  const touch = event.touches[0];
+  if (touch.identifier !== pageTouch.identifier) return;
+  const dx = Math.abs(touch.clientX - pageTouch.x);
+  const dy = Math.abs(touch.clientY - pageTouch.y);
+  if (event.cancelable && dx >= 8 && dx >= dy) event.preventDefault();
+}, {capture: true, passive: false});
+
+bookStage.addEventListener('touchend', event => {
+  event.stopPropagation();
+  if (!pageTouch) return;
+  const gesture = pageTouch;
+  pageTouch = undefined;
+  const touch = Array.from(event.changedTouches).find(point => point.identifier === gesture.identifier);
+  if (!touch || event.touches.length) return;
+  if (event.cancelable) event.preventDefault();
+
+  const dx = touch.clientX - gesture.x;
+  const distance = Math.abs(dx);
+  const vertical = Math.abs(touch.clientY - gesture.y);
+  if (distance < 1.2 * vertical) return;
+  const threshold = Math.max(18, Math.min(26, dimensions.width * .055));
+  const elapsed = Math.max(1, event.timeStamp - gesture.started);
+  if (distance >= threshold || (distance >= 14 && distance / elapsed >= .18)) {
+    turnPage(dx < 0 ? 1 : -1, gesture.corner);
+  }
+}, {capture: true, passive: false});
+
+bookStage.addEventListener('touchcancel', event => {
+  event.stopPropagation();
+  pageTouch = undefined;
+}, {capture: true, passive: true});
 
 function requestBookClose() {
   if (!book.open || coverMotion?.closing) return;
@@ -360,6 +409,7 @@ book.addEventListener('keydown', event => {
 });
 book.addEventListener('close', () => {
   if (book.open) return;
+  pageTouch = undefined;
   clearCoverMotion();
   if (flip) {
     flip.destroy();
@@ -376,6 +426,7 @@ new ResizeObserver(() => {
   if (!book.open || !dimensions) return;
   const size = sizeBook();
   if (dimensions.width === size.width && dimensions.columns === size.columns) return;
+  pageTouch = undefined;
   finishCoverMotion();
   if (book.open) mountBook(size);
 }).observe(bookStage);

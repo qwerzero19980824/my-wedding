@@ -109,7 +109,7 @@
   display: grid;
   place-items: center;
   padding-inline: 5px;
-  touch-action: pan-y;
+  touch-action: pinch-zoom;
 }
 
 .book-volume {
