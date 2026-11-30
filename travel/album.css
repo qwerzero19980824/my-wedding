@@ -276,6 +276,7 @@ button:disabled { opacity: .34; cursor: default; }
   .track .face::after { will-change: auto; }
 }
 
+.cover-image:not([src]) { visibility: hidden; }
 .cover-image {
   position: absolute;
   inset: 0;

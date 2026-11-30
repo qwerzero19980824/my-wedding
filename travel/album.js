@@ -10,6 +10,9 @@ const nextAlbum = get('next-album');
 const caption = app.querySelector('.album-caption');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const coarsePointer = matchMedia('(pointer: coarse)');
+const coverStorage = 'https://my-wedding-poster-library.yuyanp52.workers.dev';
+const coverMedia = coverStorage + '/media/assets/';
+const hostedCovers = travelAlbums[0]?.photos[0]?.startsWith(coverMedia);
 
 let step = 0;
 let caseSize = 0;
@@ -81,7 +84,8 @@ function buildCase(album, index) {
   cover.alt = '';
   cover.decoding = 'async';
   cover.loading = 'lazy';
-  cover.src = album.photos[album.coverIndex];
+  // The hosted shelf assigns the image after checking the saved cover.
+  if (!hostedCovers) cover.src = album.photos[album.coverIndex];
   cover.draggable = false;
   cover.className = 'cover-image';
   cover.style.setProperty('--focus', album.focus);

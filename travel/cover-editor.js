@@ -1,8 +1,5 @@
 'use strict';
 
-const coverStorage = 'https://my-wedding-poster-library.yuyanp52.workers.dev';
-const coverMedia = coverStorage + '/media/assets/';
-const hostedCovers = travelAlbums[0]?.photos[0]?.startsWith(coverMedia);
 const editCoverButton = get('book-edit');
 const coverTools = get('book-cover-tools');
 const coverStatus = get('book-cover-status');
@@ -11,13 +8,15 @@ const coverAuth = get('cover-auth');
 const coverPassword = get('cover-password');
 const coverAuthStatus = get('cover-auth-status');
 const coverAuthSubmit = get('cover-auth-submit');
+const defaultCoverIndexes = travelAlbums.map(album => album.coverIndex);
 const coverReads = new Map();
+const resolvedCovers = new Set();
 
-let coverReadTimer;
+let coverRefresh;
 let editingCovers = false;
 let coverToken = '';
 let authRequest;
-let savingCover = false;
+let savingCoverIndex;
 let coverStatusAlbum;
 
 function coverRecord(album) {
@@ -27,16 +26,17 @@ function coverRecord(album) {
 
 function applyCover(albumIndex, photoIndex) {
   const album = travelAlbums[albumIndex];
-  if (album.coverIndex === photoIndex) return;
   album.coverIndex = photoIndex;
   const photo = album.photos[photoIndex];
-  for (const image of cases[albumIndex].face.querySelectorAll('.cover-image')) image.src = photo;
+  for (const image of cases[albumIndex].face.querySelectorAll('.cover-image')) {
+    if (image.getAttribute('src') !== photo) image.src = photo;
+  }
   if (book.open && bookAlbum === album) syncCoverTools();
 }
 
-async function fetchCover(url, options) {
+async function fetchCover(url, options, timeoutMs = 12000) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(url, {...options, signal: controller.signal});
   } finally {
@@ -50,39 +50,58 @@ async function readCover(albumIndex) {
   let photo;
   if (hostedCovers) {
     // The existing media route also serves immutable images. Fetch this mutable record fresh.
-    const response = await fetchCover(coverMedia + key + '?cover=' + Date.now(), {cache: 'no-store', priority: 'low'});
-    if (response.status === 404) return;
+    const response = await fetchCover(coverMedia + key + '?cover=' + Date.now(), {cache: 'no-store'}, 5000);
+    if (response.status === 404) return -1;
     if (!response.ok) throw new Error('Could not read cover');
     photo = (await response.json()).photo;
   } else {
     photo = localStorage.getItem(key);
   }
-  const photoIndex = album.photos.indexOf(photo);
-  if (photoIndex >= 0) applyCover(albumIndex, photoIndex);
+  return album.photos.indexOf(photo);
 }
 
-function loadCover(albumIndex) {
-  if (!coverReads.has(albumIndex)) {
-    coverReads.set(albumIndex, readCover(albumIndex).catch(() => {
-      if (!savingCover) coverReads.delete(albumIndex);
-    }));
-  }
-  return coverReads.get(albumIndex);
+function loadCover(albumIndex, refresh) {
+  const pending = coverReads.get(albumIndex);
+  if (pending) return pending;
+  if (albumIndex === savingCoverIndex || (!refresh && resolvedCovers.has(albumIndex))) return;
+
+  const request = readCover(albumIndex)
+    .then(photoIndex => {
+      resolvedCovers.add(albumIndex);
+      applyCover(albumIndex, photoIndex >= 0 ? photoIndex : defaultCoverIndexes[albumIndex]);
+    })
+    .catch(() => {
+      if (!resolvedCovers.has(albumIndex)) applyCover(albumIndex, defaultCoverIndexes[albumIndex]);
+    })
+    .finally(() => coverReads.delete(albumIndex));
+  coverReads.set(albumIndex, request);
+  return request;
 }
 
-function queueNearbyCovers() {
-  clearTimeout(coverReadTimer);
-  const center = current;
-  coverReadTimer = setTimeout(async () => {
-    for (const offset of [0, -1, 1, -2, 2, -3, 3, -4, 4]) {
-      if (current !== center) return;
-      const index = center + offset;
-      if (travelAlbums[index]) await loadCover(index);
+function refreshShelfCovers(refresh = false) {
+  if (coverRefresh) return coverRefresh;
+  const remaining = new Set(travelAlbums.keys());
+
+  async function readNextCover() {
+    while (remaining.size) {
+      const center = settleTarget ?? renderedPosition;
+      let nearest;
+      for (const index of remaining) {
+        if (nearest === undefined || Math.abs(index - center) < Math.abs(nearest - center)) nearest = index;
+      }
+      remaining.delete(nearest);
+      await loadCover(nearest, refresh);
     }
-  }, hostedCovers ? 180 : 0);
+  }
+
+  // Keep browsing independent from network requests, without starting 36 fetches at once.
+  coverRefresh = Promise.all(Array.from({length: hostedCovers ? 6 : 1}, readNextCover))
+    .finally(() => { coverRefresh = undefined; });
+  return coverRefresh;
 }
 
 function syncCoverTools() {
+  const savingCover = savingCoverIndex !== undefined;
   editCoverButton.textContent = editingCovers ? '完成编辑' : '编辑';
   editCoverButton.setAttribute('aria-pressed', String(editingCovers));
   editCoverButton.disabled = savingCover;
@@ -95,11 +114,12 @@ function syncCoverTools() {
 
   const page = flip.getCurrentPageIndex();
   const dual = flip.getOrientation() === 'landscape' && Boolean(bookLeaves[page + 1]);
+  const coverKnown = resolvedCovers.has(travelAlbums.indexOf(bookAlbum));
   coverButtons.forEach((button, offset) => {
     button.hidden = offset === 1 && !dual;
     if (button.hidden) return;
     const photoIndex = Number(bookLeaves[page + offset].dataset.photoNumber) - 1;
-    const selected = photoIndex === bookAlbum.coverIndex;
+    const selected = coverKnown && photoIndex === bookAlbum.coverIndex;
     const side = dual ? (offset === 0 ? '左页' : '右页') : '';
     button.dataset.photoIndex = photoIndex;
     button.toggleAttribute('data-current', selected);
@@ -171,20 +191,21 @@ get('cover-auth-form').addEventListener('submit', async event => {
 });
 
 async function saveBookCover(photoIndex) {
-  if (!editingCovers || !book.open || busy || savingCover) return;
+  if (!editingCovers || !book.open || busy || savingCoverIndex !== undefined) return;
   const album = bookAlbum;
   const albumIndex = travelAlbums.indexOf(album);
   const photo = album.photos[photoIndex];
-  if (!photo || photoIndex === album.coverIndex) return;
+  if (!photo || (resolvedCovers.has(albumIndex) && photoIndex === album.coverIndex)) return;
   const feedback = text => {
     if (book.open && bookAlbum === album) coverStatus.textContent = text;
   };
 
-  savingCover = true;
+  savingCoverIndex = albumIndex;
   feedback('正在保存…');
   syncCoverTools();
   try {
-    await loadCover(albumIndex);
+    // Finish any earlier read before writing, and suppress fresh reads until the save ends.
+    await coverReads.get(albumIndex);
     const key = coverRecord(album);
     if (hostedCovers) {
       const response = await fetchCover(coverStorage + '/api/assets/' + key, {
@@ -202,17 +223,25 @@ async function saveBookCover(photoIndex) {
     } else {
       localStorage.setItem(key, photo);
     }
+    resolvedCovers.add(albumIndex);
     applyCover(albumIndex, photoIndex);
     feedback('已设为封面');
   } catch {
     feedback('保存失败，请重试。');
   } finally {
-    savingCover = false;
+    savingCoverIndex = undefined;
+    if (!resolvedCovers.has(albumIndex)) loadCover(albumIndex);
     syncCoverTools();
   }
 }
 
 for (const button of coverButtons) button.onclick = () => saveBookCover(Number(button.dataset.photoIndex));
 book.addEventListener('bookpagechange', syncCoverTools);
-app.addEventListener('albumchange', queueNearbyCovers);
-if (current >= 0) queueNearbyCovers();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') refreshShelfCovers(true);
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) refreshShelfCovers(true);
+});
+window.addEventListener('online', () => refreshShelfCovers(true));
+refreshShelfCovers();
