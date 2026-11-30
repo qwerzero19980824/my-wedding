@@ -6,11 +6,12 @@
   <meta name="theme-color" content="#0d1018">
   <title>旅行唱片 · 相册</title>
   <link rel="stylesheet" href="album.css?v=25">
-  <link rel="stylesheet" href="book.css?v=7">
+  <link rel="stylesheet" href="book.css?v=9">
   <script src="vendor/page-flip.browser.js" defer></script>
   <script src="https://my-wedding-poster-library.yuyanp52.workers.dev/media/assets/asset-travel-639051c339c734137f9f3490f68805aa123aa98def36d100622f2e3e77e162d5" integrity="sha256-Y5BRwznHNBN/nzSQ9ogFqhI6qY3vNtEAYi8uPnfhYtU=" crossorigin="anonymous" defer></script>
   <script src="album.js?v=36" defer></script>
-  <script src="book.js?v=8" defer></script>
+  <script src="book.js?v=9" defer></script>
+  <script src="cover-editor.js?v=1" defer></script>
 </head>
 <body>
   <main class="app" id="app">
@@ -50,14 +51,34 @@
           <h2 id="book-title"></h2>
           <p><span id="book-place"></span><span aria-hidden="true"> / </span><time id="book-date"></time></p>
         </div>
+        <button id="book-edit" class="book-edit" type="button" aria-pressed="false">编辑</button>
       </header>
       <div class="book-stage" id="book-stage"></div>
       <footer class="book-footer">
-        <button class="book-arrow" id="book-prev" type="button" aria-label="上一页"><span aria-hidden="true">‹</span></button>
-        <p id="book-page" aria-live="polite"></p>
-        <button class="book-arrow" id="book-next" type="button" aria-label="下一页"><span aria-hidden="true">›</span></button>
+        <div id="book-cover-tools" class="book-cover-tools" hidden>
+          <button id="set-cover-first" type="button">设为封面</button>
+          <button id="set-cover-second" type="button" hidden>右页设为封面</button>
+          <p id="book-cover-status" role="status"></p>
+        </div>
+        <div class="book-page-nav">
+          <button class="book-arrow" id="book-prev" type="button" aria-label="上一页"><span aria-hidden="true">‹</span></button>
+          <p id="book-page" aria-live="polite"></p>
+          <button class="book-arrow" id="book-next" type="button" aria-label="下一页"><span aria-hidden="true">›</span></button>
+        </div>
       </footer>
     </div>
+  </dialog>
+  <dialog id="cover-auth" class="cover-auth" aria-labelledby="cover-auth-title">
+    <form id="cover-auth-form">
+      <h2 id="cover-auth-title">编辑相册</h2>
+      <label for="cover-password">婚礼网站编辑口令</label>
+      <input id="cover-password" type="password" autocomplete="off" required autofocus>
+      <p id="cover-auth-status" role="status"></p>
+      <div class="cover-auth-actions">
+        <button id="cover-auth-cancel" type="button">取消</button>
+        <button id="cover-auth-submit" type="submit">进入编辑</button>
+      </div>
+    </form>
   </dialog>
 </body>
 </html>

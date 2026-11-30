@@ -51,6 +51,7 @@ function prepareOpeningSpread(album) {
 function photoLeaf(photoNumber, index) {
   const leaf = el('article', 'paper-leaf photo-leaf');
   const layouts = ['center', 'high', 'low', 'right', 'left', 'offset'];
+  leaf.dataset.photoNumber = photoNumber;
   leaf.dataset.layout = layouts[index % layouts.length];
   leaf.dataset.sheet = index % 2 ? 'a' : 'b';
 
@@ -105,6 +106,7 @@ function syncPageControls() {
   readingPositions.set(bookAlbum.title, page);
   bookPrev.disabled = page === 0;
   bookNext.disabled = lastVisible >= leafCount;
+  book.dispatchEvent(new Event('bookpagechange'));
 }
 
 function mountBook(size) {
@@ -145,7 +147,9 @@ function mountBook(size) {
     if (player === flip) syncPageControls();
   });
   player.on('changeState', event => {
-    if (player === flip) busy = event.data !== 'read';
+    if (player !== flip) return;
+    busy = event.data !== 'read';
+    book.dispatchEvent(new Event('bookpagechange'));
   });
   player.loadFromHTML(bookLeaves);
   syncPageControls();
