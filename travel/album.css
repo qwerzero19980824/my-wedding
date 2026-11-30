@@ -71,7 +71,7 @@ button:disabled { opacity: .34; cursor: default; }
 .track {
   height: calc(var(--case-size) + clamp(38px, 8svh, 64px));
   overflow: clip;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pinch-zoom;
   user-select: none;
   cursor: grab;
 }
@@ -94,6 +94,7 @@ button:disabled { opacity: .34; cursor: default; }
   pointer-events: none;
   z-index: 1;
 }
+.slot.is-offscreen { visibility: hidden; }
 
 @property --cover-hover {
   syntax: "<number>";
@@ -244,6 +245,13 @@ button:disabled { opacity: .34; cursor: default; }
 .track .face::after {
   background: radial-gradient(ellipse at 48% 25%, #fff 0%, transparent 76%);
   opacity: calc(max(var(--cover-hover), var(--selection-light)) * .14);
+}
+
+@media (pointer: coarse) {
+  .track .face-art-soft { display: none; }
+  .track .case-glow,
+  .track .face::before,
+  .track .face::after { will-change: auto; }
 }
 
 .cover-image {

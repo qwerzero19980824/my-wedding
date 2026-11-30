@@ -9,6 +9,7 @@ const prevAlbum = get('prev-album');
 const nextAlbum = get('next-album');
 const caption = app.querySelector('.album-caption');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const coarsePointer = matchMedia('(pointer: coarse)');
 
 let step = 0;
 let caseSize = 0;
@@ -34,6 +35,7 @@ let gestureTurn = 0;
 let centerFacing = 1;
 let lastGestureFrame;
 let wheelTravel = 0;
+let glide;
 
 function dateText(date) {
   if (!date) return '日期未记录';
@@ -76,9 +78,10 @@ function buildCase(album, index) {
   const face = document.createElement('span');
   face.className = 'face';
   const cover = new Image();
-  cover.src = album.photos[album.coverIndex];
   cover.alt = '';
   cover.decoding = 'async';
+  cover.loading = 'lazy';
+  cover.src = album.photos[album.coverIndex];
   cover.draggable = false;
   cover.className = 'cover-image';
   cover.style.setProperty('--focus', album.focus);
@@ -254,9 +257,17 @@ function renderCases(position, sweep = renderedTurn, blend) {
     : 1 - easedDistance(Math.max(0, Math.abs(settleTarget - position) - .8), .4);
   const gather = destinationGate * .30 * (1 - easedDistance(Math.abs(arrivalDistance - .28),
     arrivalDistance > .28 ? .72 : .28));
+  // Include a cover-width buffer for incoming 3D poses and the entrance animation.
+  const drawDistance = coarsePointer.matches ? Math.ceil((viewportWidth / 2 + caseSize) / step) : Infinity;
 
   cases.forEach(({slot, button, face}, index) => {
     const distance = index - position, d = Math.abs(distance), side = Math.sign(distance);
+    const visible = d <= drawDistance;
+    if (slot.visible !== visible) {
+      slot.visible = visible;
+      slot.classList.toggle('is-offscreen', !visible);
+    }
+    if (!visible) return;
     const layer = String(Math.max(1, 100 - Math.round(d * 15)));
     if (slot.style.zIndex !== layer) slot.style.zIndex = layer;
     // Distant cases have an identical pose; translate their shared rail only.
@@ -302,8 +313,9 @@ function renderCases(position, sweep = renderedTurn, blend) {
     }
     if (slot.angle !== undefined) yaw = angleNear(yaw, slot.angle);
     let physicalPitch = Math.cos(yaw * Math.PI / 180) < 0 ? -pitch : pitch;
-    if (blend) {
-      const start = blend.poses[index], amount = blend.amount;
+    const start = blend?.poses[index];
+    if (start) {
+      const amount = blend.amount;
       yaw = mix(start.yaw, angleNear(yaw, start.yaw), amount);
       physicalPitch = mix(start.pitch, physicalPitch, amount);
       roll = mix(start.roll, roll, amount);
@@ -333,41 +345,56 @@ function renderCases(position, sweep = renderedTurn, blend) {
 // High-frequency input only replaces the next pose; paint at most once per frame.
 function queuePosition(position) {
   pendingPosition = bounded(position);
+  requestGesturePaint();
+}
+
+function requestGesturePaint() {
   if (!frame) frame = requestAnimationFrame(paintGesture);
 }
 
 let gestureTransition;
 function capturePoses() {
-  return cases.map(({slot}) => slot.pose && ({...slot.pose, position: renderedPosition,
+  return cases.map(({slot}) => slot.visible && slot.pose && ({...slot.pose, position: renderedPosition,
     x: slot.pose.x + (slot.pose.position - renderedPosition) * step / caseSize}));
 }
 
 function paintGesture(now) {
   frame = 0;
+  if (glide) {
+    const t = Math.min(1, Math.max(0, now - glide.started) / glide.duration);
+    pendingPosition = bounded(glide.from + glide.distance * t * (2 - t));
+    if (t === 1 || pendingPosition === 0 || pendingPosition === cases.length - 1) {
+      glide = undefined;
+      scheduleBrowseSettle(releasePauseMs);
+    }
+  }
   const elapsed = lastGestureFrame === undefined ? 16 : Math.max(0, now - lastGestureFrame);
   const remaining = gestureTurn - renderedTurn;
   const sweep = Math.abs(remaining) < .0005 ? gestureTurn
     : renderedTurn + remaining * (1 - Math.exp(-elapsed / 33));
   if (gestureTurn) centerFacing = -gestureTurn;
-  let blend;
-  if (gestureTransition) {
-    const t = (now - gestureTransition.started) / 105;
-    if (t < 1) blend = {poses: gestureTransition.poses, amount: easedDistance(t, 1)};
-    else gestureTransition = undefined;
-  }
-  flushPosition(sweep, blend);
-  if (renderedTurn !== gestureTurn || gestureTransition) {
+  paintPendingPosition(now, sweep);
+  if (glide || renderedTurn !== gestureTurn || gestureTransition) {
     lastGestureFrame = now;
-    queuePosition(renderedPosition);
-  }
+    requestGesturePaint();
+  } else lastGestureFrame = undefined;
 }
 
-function flushPosition(sweep = renderedTurn, blend) {
+function flushPosition() {
   cancelAnimationFrame(frame);
   frame = 0;
   lastGestureFrame = undefined;
-  if (pendingPosition === undefined) return;
-  const position = pendingPosition;
+  if (pendingPosition !== undefined) paintPendingPosition(performance.now(), renderedTurn);
+}
+
+function paintPendingPosition(now, sweep) {
+  let blend;
+  if (gestureTransition) {
+    const t = Math.max(0, now - gestureTransition.started) / 105;
+    if (t < 1) blend = {poses: gestureTransition.poses, amount: easedDistance(t, 1)};
+    else gestureTransition = undefined;
+  }
+  const position = pendingPosition ?? renderedPosition;
   pendingPosition = undefined;
   renderCases(position, sweep, blend);
   if (browsing) {
@@ -404,6 +431,7 @@ function syncCoverFocus() {
 }
 
 function center(index, instant = false, velocity = settleVelocity, fromGesture = false) {
+  glide = undefined;
   flushPosition();
   finishEntrance();
   clearTimeout(browseIdleTimer);
@@ -432,7 +460,7 @@ function center(index, instant = false, velocity = settleVelocity, fromGesture =
 
   track.classList.add('is-settling');
   settleTarget = target;
-  highlightCover(cases[target].button);
+  if (!fromGesture) highlightCover(cases[target].button);
   const started = performance.now();
   const duration = fromGesture ? 300 : 460 + Math.min(390, Math.abs(offset) * 50);
   // Longer jumps reserve more of the timeline for opening the incoming cover.
@@ -466,7 +494,7 @@ function center(index, instant = false, velocity = settleVelocity, fromGesture =
     // clicks. Crossfade the numeric poses briefly; direction itself stays fixed.
     const blend = fromGesture ? {poses: initialPoses, amount: opening} : time < .24 ? {poses: initialPoses, amount: 1 - (1 - time / .24) ** 3} : undefined;
     renderCases(position, startTurn * (1 - opening) + throughRow, blend);
-    if (Math.abs(target - position) < .13 && Math.abs(renderedTurn) < .23) select(target);
+    if (!fromGesture && Math.abs(target - position) < .13 && Math.abs(renderedTurn) < .23) select(target);
     settleFrame = requestAnimationFrame(settle);
   }
 
@@ -500,18 +528,23 @@ function sizeTrack() {
 }
 
 track.addEventListener('pointerdown', event => {
-  if (!event.isPrimary || event.button !== 0) return;
+  if (!event.isPrimary || event.button !== 0 || drag || !step) return;
+  const touch = event.pointerType === 'touch';
+  glide = undefined;
   flushPosition();
   finishEntrance();
   clearTimeout(browseIdleTimer);
+  // A finger touching a moving shelf takes ownership of the displayed position immediately.
+  const pausedSettle = touch && Boolean(settleFrame);
+  if (pausedSettle) stopSettling();
   if (!browsing) gestureTurn = 0;
   wheelTravel = 0;
   track.classList.add('is-tracking');
-  highlightCover(event.target.closest('.case') ?? undefined);
+  if (!touch) highlightCover(event.target.closest('.case') ?? undefined);
   ignorePointerClick = false;
-  const position = renderedPosition;
-  drag = {id: event.pointerId, x: event.clientX, y: event.clientY, start: position,
-    lastX: event.clientX, moving: false};
+  drag = {id: event.pointerId, x: event.clientX, y: event.clientY, start: renderedPosition,
+    lastX: event.clientX, moving: false, touch, pausedSettle, span: touch ? step : dragSpan,
+    sampleX: event.clientX, sampleTime: event.timeStamp, velocity: 0};
 });
 
 function beginBrowsing() {
@@ -529,6 +562,7 @@ track.addEventListener('wheel', event => {
   if (!delta) return;
   event.preventDefault();
   finishEntrance();
+  glide = undefined;
   if (!browsing) wheelTravel = 0;
   beginBrowsing();
   const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewportWidth : 1;
@@ -541,28 +575,40 @@ track.addEventListener('wheel', event => {
   queuePosition((pendingPosition ?? renderedPosition) + pixels / dragSpan);
   scheduleBrowseSettle(wheelPauseMs);
 }, {passive: false});
-track.addEventListener('pointermove', event => {
+function moveDrag(event) {
   if (!drag || drag.id !== event.pointerId) return;
   const distance = event.clientX - drag.x;
   if (!drag.moving) {
-    const threshold = event.pointerType === 'touch' ? 8 : 4;
-    if (Math.abs(distance) < threshold || Math.abs(distance) < Math.abs(event.clientY - drag.y)) return;
-    // A press may become a tap. Interrupt the current turn only once a drag starts.
+    const threshold = drag.touch ? 7 : 4;
+    const vertical = Math.abs(event.clientY - drag.y);
+    if (drag.touch && Math.max(Math.abs(distance), vertical) >= threshold) ignorePointerClick = true;
+    if (Math.abs(distance) < threshold || Math.abs(distance) < vertical * (drag.touch ? .8 : 1)) return;
     drag.start = renderedPosition;
     drag.moving = true;
+    if (drag.touch && gestureTransition) gestureTransition = {poses: capturePoses(), started: performance.now()};
     beginBrowsing();
     highlightCover();
     ignorePointerClick = true;
     track.classList.add('is-dragging');
-    track.setPointerCapture(event.pointerId);
+    if (event.type === 'pointermove') track.setPointerCapture(event.pointerId);
   }
-  const position = bounded(drag.start - distance / dragSpan);
+  if (drag.touch && event.clientX !== drag.sampleX) {
+    const elapsed = event.timeStamp - drag.sampleTime;
+    const speed = (drag.sampleX - event.clientX) / drag.span / Math.max(8, elapsed);
+    drag.velocity = elapsed > 55 || speed * drag.velocity <= 0 ? speed : mix(drag.velocity, speed, .65);
+    drag.sampleX = event.clientX;
+    drag.sampleTime = event.timeStamp;
+  }
+  const position = bounded(drag.start - distance / drag.span);
   if (!reducedMotion.matches && (!gestureTurn || Math.abs(event.clientX - drag.lastX) >= 6)) {
     gestureTurn = Math.sign(event.clientX - drag.lastX);
     drag.lastX = event.clientX;
   }
   queuePosition(position);
-});
+}
+
+track.addEventListener('pointermove', moveDrag);
+
 function scheduleBrowseSettle(delay) {
   clearTimeout(browseIdleTimer);
   browseIdleTimer = setTimeout(() => {
@@ -571,17 +617,32 @@ function scheduleBrowseSettle(delay) {
   }, delay);
 }
 
+function startTouchGlide(released, event) {
+  const velocity = Math.max(-.012, Math.min(.012, released.velocity));
+  if (!released.touch || !released.moving || event.type !== 'pointerup' || reducedMotion.matches
+    || event.timeStamp - released.sampleTime > 65 || Math.abs(velocity) < .002
+    || Math.abs(released.sampleX - released.x) < released.span * .5
+    || (velocity < 0 ? renderedPosition <= 0 : renderedPosition >= cases.length - 1)) return false;
+  const duration = Math.min(170, 1.3 / Math.abs(velocity));
+  glide = {from: renderedPosition, started: performance.now(), duration, distance: velocity * duration / 2};
+  requestGesturePaint();
+  return true;
+}
+
 function endDrag(event) {
   if (!drag || drag.id !== event.pointerId) return;
+  // A quick iOS swipe may report its last displacement only with pointerup.
+  if (drag.touch && event.type === 'pointerup' && Number.isFinite(event.clientX)) moveDrag(event);
+  if (drag.touch && event.type !== 'pointerup') ignorePointerClick = true;
   const released = drag;
   drag = undefined;
   highlightCover();
-  if (released.moving && pendingPosition !== undefined) {
-    cancelAnimationFrame(frame);
-    paintGesture(performance.now());
-  }
+  if (released.moving) flushPosition();
   track.classList.remove('is-dragging', 'is-tracking');
-  if (browsing) scheduleBrowseSettle(releasePauseMs);
+  if ((browsing || released.pausedSettle) && !startTouchGlide(released, event)) {
+    if (browsing && (gestureTransition || renderedTurn !== gestureTurn)) requestGesturePaint();
+    scheduleBrowseSettle(releasePauseMs);
+  }
 }
 window.addEventListener('blur', () => {
   if (!drag) return;
