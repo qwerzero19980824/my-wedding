@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1018">
+  <title>旅行唱片 · 相册</title>
+  <link rel="stylesheet" href="album.css?v=24">
+  <link rel="stylesheet" href="book.css?v=7">
+  <script src="vendor/page-flip.browser.js" defer></script>
+  <script src="https://my-wedding-poster-library.yuyanp52.workers.dev/media/assets/asset-travel-639051c339c734137f9f3490f68805aa123aa98def36d100622f2e3e77e162d5" integrity="sha256-Y5BRwznHNBN/nzSQ9ogFqhI6qY3vNtEAYi8uPnfhYtU=" crossorigin="anonymous" defer></script>
+  <script src="album.js?v=35" defer></script>
+  <script src="book.js?v=8" defer></script>
+</head>
+<body>
+  <main class="app" id="app">
+    <header class="top">
+      <h1><span class="record-icon" aria-hidden="true"></span>旅行唱片</h1>
+      <span class="total" id="album-total"></span>
+    </header>
+
+    <section class="collection" aria-label="旅行专辑">
+      <div class="deck">
+        <button id="prev-album" class="deck-arrow deck-prev" type="button" aria-label="上一张专辑"><span aria-hidden="true">‹</span></button>
+        <div class="track" id="track" aria-label="专辑封面">
+          <div class="album-rail" id="album-rail"></div>
+        </div>
+        <button id="next-album" class="deck-arrow deck-next" type="button" aria-label="下一张专辑"><span aria-hidden="true">›</span></button>
+      </div>
+
+      <div class="album-info">
+        <div class="album-caption" aria-live="polite" aria-atomic="true">
+          <h2 id="album-title"></h2>
+          <p class="album-details">
+            <time id="album-date"></time><span aria-hidden="true">·</span>
+            <span id="album-place"></span>
+          </p>
+        </div>
+        <div class="positions" id="positions" role="group" aria-label="选择专辑"></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="book" aria-labelledby="book-title">
+    <div class="book-scene" aria-hidden="true"></div>
+    <div class="book-chrome">
+      <header class="book-header">
+        <button id="close-book" class="book-back" type="button" autofocus><span aria-hidden="true">←</span> 返回专辑</button>
+        <div class="book-heading">
+          <h2 id="book-title"></h2>
+          <p><span id="book-place"></span><span aria-hidden="true"> / </span><time id="book-date"></time></p>
+        </div>
+      </header>
+      <div class="book-stage" id="book-stage"></div>
+      <footer class="book-footer">
+        <button class="book-arrow" id="book-prev" type="button" aria-label="上一页"><span aria-hidden="true">‹</span></button>
+        <p id="book-page" aria-live="polite"></p>
+        <button class="book-arrow" id="book-next" type="button" aria-label="下一页"><span aria-hidden="true">›</span></button>
+      </footer>
+    </div>
+  </dialog>
+</body>
+</html>

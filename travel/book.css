@@ -1,0 +1,366 @@
+#book {
+  --desk: #937152;
+  --desk-light: #e7d3ad;
+  --desk-ink: #37281e;
+  --paper: #e9d2a6;
+  --book-ink: #533e2a;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--desk-ink);
+  border: 0;
+  color-scheme: light;
+}
+#book::backdrop { background: transparent; }
+#book.is-cover-moving :is(.book-scene, .book-volume, .book-header, .book-footer) { opacity: 0; }
+#book.is-cover-moving .book-stage { pointer-events: none; }
+
+#book[data-theme="harbour-city"] {
+  --desk: #22232b;
+  --desk-light: #575263;
+  --desk-ink: #faf5f5;
+  --paper: #26262c;
+  --book-ink: #f5ebeb;
+  color-scheme: dark;
+}
+#book[data-theme="sea"] {
+  --desk: #519394;
+  --desk-light: #d7efdf;
+  --desk-ink: #132c36;
+  --paper: #d5ebe5;
+  --book-ink: #244b51;
+}
+#book[data-theme="alpine"] {
+  --desk: #637e9e;
+  --desk-light: #dfe8f5;
+  --desk-ink: #1e3049;
+  --paper: #cfdcec;
+  --book-ink: #294365;
+}
+#book[data-theme="tropical"] {
+  --desk: #b46b70;
+  --desk-light: #fae2c5;
+  --desk-ink: #452a33;
+  --paper: #f5cbc2;
+  --book-ink: #673d46;
+}
+
+.book-scene {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 40%, var(--desk-light) 0%, color-mix(in srgb, var(--desk-light) 58%, var(--desk)) 61%, transparent 100%),
+    var(--desk);
+}
+
+.book-chrome {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.book-header {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 1.3fr) 1fr;
+  align-items: center;
+  gap: 12px;
+  width: min(1350px, 92%);
+  margin-inline: auto;
+  padding: 14px 0 13px;
+  border-bottom: 1px solid color-mix(in srgb, var(--desk-ink) 20%, transparent);
+}
+
+.book-back, .book-arrow {
+  background: color-mix(in srgb, var(--desk-light) 50%, transparent);
+  border: 1px solid color-mix(in srgb, var(--desk-ink) 30%, transparent);
+  color: var(--desk-ink);
+}
+.book-back:enabled:hover, .book-arrow:enabled:hover {
+  background: var(--desk-light);
+}
+
+.book-back {
+  justify-self: start;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.book-back span { margin-inline-end: 4px; }
+.book-heading { min-width: 0; text-align: center; }
+.book-heading h2 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: .09em; }
+.book-heading p { margin: 6px 0 0; font-size: 12px; line-height: 1.4; }
+
+.book-stage {
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding-inline: 5px;
+  touch-action: pan-y;
+}
+
+.book-volume {
+  position: relative;
+  isolation: isolate;
+  filter: drop-shadow(0 13px 16px #2e1e2b46);
+}
+.book-volume::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1px -3px -4px;
+  border-radius: 3px 6px 5px 3px;
+  background: color-mix(in srgb, var(--desk) 65%, var(--book-ink));
+  box-shadow: inset 0 -3px color-mix(in srgb, var(--paper) 45%, transparent);
+}
+.book-volume::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 15;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 47.7%, #492b2615 49.8%, #3d243344 50%, #392c231c 50.35%, transparent 52.45%);
+}
+.book-volume[data-single]::after { display: none; }
+
+.paper-leaf {
+  overflow: hidden;
+  background: var(--paper) var(--sheet-b) center / 100% 100% no-repeat;
+}
+.paper-leaf[data-sheet="a"] { background-image: var(--sheet-a); }
+
+.paper-figure {
+  --print-x: 51%;
+  --print-y: 54%;
+  --print-width: 88%;
+  --print-height: .72;
+  --print-angle: -.9deg;
+  --slip: url("https://my-wedding-poster-library.yuyanp52.workers.dev/media/assets/asset-travel-e275ed3efcfa88e91cf0f8bc5a25e96d8b65a22d6f47654ed64edb259f48727f");
+  --slip-left: 66%;
+  --slip-top: -9%;
+  --slip-rotation: 11deg;
+  --tape-a: url("https://my-wedding-poster-library.yuyanp52.workers.dev/media/assets/asset-travel-2b8b59826e10f430807dde144fd0a2954b9db3c1debecb8cf687c920c1b466e6");
+  --tape-b: url("https://my-wedding-poster-library.yuyanp52.workers.dev/media/assets/asset-travel-082f9ec7096db4c498ac929750d8a93259246e5e7ee0edcdf280d5e2b901c934");
+  position: absolute;
+  top: var(--print-y);
+  left: var(--print-x);
+  width: max-content;
+  max-width: var(--print-width);
+  margin: 0;
+  transform: translate(-50%, -50%) rotate(var(--print-angle));
+}
+
+.photo-leaf[data-layout="high"] .paper-figure {
+  --print-x: 49%;
+  --print-y: 42%;
+  --print-width: 85%;
+  --print-height: .64;
+  --print-angle: 1.7deg;
+  --slip: url("https://my-wedding-poster-library.yuyanp52.workers.dev/media/assets/asset-travel-65d543c17ccc24a56187fd0fc88ab8eae4184a210d3bc19eb14412c1ee8b51ca");
+  --slip-left: 5%;
+  --slip-top: 76%;
+  --slip-rotation: -14deg;
+}
+.photo-leaf[data-layout="low"] .paper-figure {
+  --print-x: 53%;
+  --print-y: 61%;
+  --print-width: 85%;
+  --print-height: .63;
+  --print-angle: -.9deg;
+  --slip: url("https://my-wedding-poster-library.yuyanp52.workers.dev/media/assets/asset-travel-e779ed8727cf09217966c88ff1e75a2ad745779b19cd96f85fb95285b51a0add");
+  --slip-left: -9%;
+  --slip-top: -11%;
+  --slip-rotation: -12deg;
+}
+.photo-leaf[data-layout="right"] .paper-figure {
+  --print-x: 56%;
+  --print-y: 51%;
+  --print-width: 78%;
+  --print-angle: .9deg;
+  --slip-left: -12%;
+  --slip-top: 65%;
+  --slip-rotation: -17deg;
+}
+.photo-leaf[data-layout="left"] .paper-figure {
+  --print-x: 45%;
+  --print-y: 53%;
+  --print-width: 80%;
+  --print-angle: -2deg;
+  --slip: url("https://my-wedding-poster-library.yuyanp52.workers.dev/media/assets/asset-travel-65d543c17ccc24a56187fd0fc88ab8eae4184a210d3bc19eb14412c1ee8b51ca");
+  --slip-left: 68%;
+  --slip-top: 72%;
+  --slip-rotation: 14deg;
+}
+.photo-leaf[data-layout="offset"] .paper-figure {
+  --print-x: 51%;
+  --print-y: 48%;
+  --print-width: 83%;
+  --print-height: .67;
+  --print-angle: 1.6deg;
+  --slip: url("https://my-wedding-poster-library.yuyanp52.workers.dev/media/assets/asset-travel-e779ed8727cf09217966c88ff1e75a2ad745779b19cd96f85fb95285b51a0add");
+  --slip-left: 66%;
+  --slip-top: 72%;
+  --slip-rotation: -12deg;
+}
+
+.paper-slip {
+  position: absolute;
+  top: var(--slip-top);
+  left: var(--slip-left);
+  width: 42%;
+  aspect-ratio: 1.35;
+  background: var(--slip) center / 100% 100% no-repeat;
+  transform: rotate(var(--slip-rotation));
+  filter: drop-shadow(2px 3px 2px #34272048);
+}
+
+.paper-mount {
+  position: relative;
+  padding: calc(var(--leaf-width) * .037) calc(var(--leaf-width) * .037) calc(var(--leaf-width) * .049);
+  filter: drop-shadow(2px 5px 4px #251a1955);
+}
+.paper-mount::before {
+  position: absolute;
+  content: "";
+  inset: -2px;
+  background: url("https://my-wedding-poster-library.yuyanp52.workers.dev/media/assets/asset-travel-7f1916f405bdc3594e4af20369b9fe6dd12bcae892cd9c98b25e974d8d8aa40c") center / 100% 100% no-repeat;
+  filter: var(--mat-tone, none);
+}
+.paper-mount::after,
+.paper-figure::after {
+  position: absolute;
+  content: "";
+  z-index: 1;
+  width: 24%;
+  aspect-ratio: 3.05;
+  pointer-events: none;
+  background: var(--tape-a) center / 100% 100% no-repeat;
+  opacity: .88;
+  left: -1.5%;
+  top: 0;
+  transform: rotate(-13deg);
+}
+.paper-figure::after {
+  background-image: var(--tape-b);
+  inset: auto -1.8% -.7% auto;
+  transform: rotate(-11deg);
+}
+.photo-leaf[data-layout="high"] .paper-figure::after,
+.photo-leaf[data-layout="right"] .paper-figure::after {
+  inset: 2% -1.5% auto auto;
+  transform: rotate(26deg);
+}
+.photo-leaf[data-layout="high"] .paper-mount::after,
+.photo-leaf[data-layout="right"] .paper-mount::after {
+  inset: auto auto -.5% -1.2%;
+  transform: rotate(17deg);
+}
+.photo-leaf[data-layout="offset"] .paper-figure::after { display: none; }
+
+#book[data-theme="harbour-city"] .paper-figure {
+  --mat-tone: saturate(.55) brightness(.52);
+  --print-edge: #322c30;
+  --tape-a: url("https://my-wedding-poster-library.yuyanp52.workers.dev/media/assets/asset-travel-2b8b59826e10f430807dde144fd0a2954b9db3c1debecb8cf687c920c1b466e6");
+  --tape-b: url("https://my-wedding-poster-library.yuyanp52.workers.dev/media/assets/asset-travel-2b8b59826e10f430807dde144fd0a2954b9db3c1debecb8cf687c920c1b466e6");
+}
+#book[data-theme="sea"] .paper-figure,
+#book[data-theme="alpine"] .paper-figure {
+  --mat-tone: saturate(.48) brightness(1.08);
+  --print-edge: #f2f4ed;
+  --tape-b: url("https://my-wedding-poster-library.yuyanp52.workers.dev/media/assets/asset-travel-2b8b59826e10f430807dde144fd0a2954b9db3c1debecb8cf687c920c1b466e6");
+}
+#book[data-theme="sand"] .paper-figure {
+  --tape-a: url("https://my-wedding-poster-library.yuyanp52.workers.dev/media/assets/asset-travel-082f9ec7096db4c498ac929750d8a93259246e5e7ee0edcdf280d5e2b901c934");
+}
+
+.paper-mount img {
+  position: relative;
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(var(--leaf-height) * var(--print-height));
+  object-fit: contain;
+  outline: clamp(2px, calc(var(--leaf-width) * .009), 5px) solid var(--print-edge, #f6ecd5);
+}
+.paper-artwork { display: block; width: 100%; height: 100%; object-fit: fill; }
+
+.book-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 2.9vw, 32px);
+  padding: 8px 0 max(13px, env(safe-area-inset-bottom));
+}
+.book-footer p {
+  min-width: 93px;
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.book-arrow {
+  width: 39px;
+  height: 39px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  padding: 0 0 3px;
+  font-size: 27px;
+  line-height: 1;
+}
+#book button:focus-visible { outline-color: var(--desk-ink); outline-offset: 3px; }
+
+.book-flight {
+  position: fixed;
+  z-index: 30;
+  container-type: inline-size;
+  pointer-events: none;
+  border-radius: 6px;
+}
+.book-flight-hinge {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+}
+.book-flight-front,
+.book-flight-back { backface-visibility: hidden; }
+.book-flight-front { --case-size: 100cqw; transition: none; }
+.book-flight[data-long-art] .album-art-type { font-size: 11.7cqw; }
+.book-flight-back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--paper) var(--sheet-b) center / 100% 100% no-repeat;
+  transform: rotateY(180deg);
+  box-shadow: inset -2px 0 #29190e26, 0 1px 3px #4a282646;
+}
+.book-flight-back .paper-leaf { position: absolute; inset: 0; }
+
+@media (max-width: 739px) {
+  .book-header { grid-template-columns: minmax(80px, 1fr) minmax(0, 2fr) minmax(80px, 1fr); gap: 6px; width: 93%; padding: 11px 0 10px; }
+  .book-heading h2 { font-size: 17px; letter-spacing: .04em; }
+  .book-heading p { font-size: 11px; }
+  .book-back { padding-inline: 9px; font-size: 12px; min-height: 37px; }
+  .book-footer { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+  .book-arrow { width: 43px; height: 43px; }
+}
+
+@media (max-height: 540px) {
+  .book-header { padding-block: 6px; }
+  .book-footer { padding-block: 4px 7px; }
+  .book-arrow { width: 32px; height: 32px; }
+}
