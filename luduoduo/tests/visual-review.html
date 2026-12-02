@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>多多 · 连续画面验收</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px;background:#f5f3ee;color:#49453d;font:14px/1.7 system-ui,sans-serif}main{max-width:1120px;margin:auto}h1{font:28px Georgia,serif}a{color:#637449}button,select,input{font:inherit}button,select{padding:8px 14px;border:1px solid #cdd3bf;border-radius:7px;background:#e9ecdf;color:inherit;cursor:pointer}.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.controls input{flex:1;min-width:150px}canvas{display:block;width:100%;height:auto}.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.strip figure{margin:0;background:#eeece5;border-radius:8px;overflow:hidden;text-align:center}.strip figcaption{font-size:12px}p{color:#8b8578}.notice{font-size:12px}output{font-variant-numeric:tabular-nums}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #637449;outline-offset:3px}@media(max-width:650px){body{padding:14px}.strip{grid-template-columns:repeat(3,1fr)}}
+</style>
+<main>
+<a href="../realistic.html">← 回到互动页面</a>
+<h1>多多，慢慢看。</h1>
+<p>同一套渲染与动作曲线。左侧为网页实际尺寸，右侧放大面部；拖动时间条检查动作前后，下面保留六个连续阶段。</p>
+<div class="controls">
+<label>动作 <select id="clip"><option value="gaze">目光左 → 右（眼先、头后）</option><option value="tongue">吐舌：准备 → 伸出 → 收回</option><option value="nuzzle">蹭蹭：带着原有转头进入</option><option value="meow">张嘴喵叫（此页静音验画面）</option><option value="mouth">轻轻张嘴</option><option value="yawn">打哈欠</option><option value="doze">打瞌睡、点头与醒来</option></select></label>
+<button id="play" type="button">播放</button><input id="time" type="range" min="0" max="4" step="0.01" value="0" aria-label="动作时间"><output id="stamp">0.00 s</output>
+</div>
+<canvas id="current" width="1120" height="400" aria-label="多多正常尺寸与面部放大对照"></canvas>
+<div id="frames" class="strip"></div>
+<p class="notice">这是本地验收页，未连接发布服务。仍为有限角度的二维照片网格；放大视图用于暴露边缘与衔接问题。眼球先定位，头部随后跟上；持续移动的目标也会带动颈部。此页隔离动作验画面，声音在互动页播放。</p>
+</main>
+<script type="module" src="./visual-review.mjs?v=11"></script>
+</html>

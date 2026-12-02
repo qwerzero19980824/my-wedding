@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f1efe7">
+  <link rel="icon" href="data:,">
+  <title>摸摸多多</title>
+  <link rel="stylesheet" href="./pet.css?v=14">
+</head>
+<body>
+  <main class="pet-home">
+    <header class="topbar"><a href="./realistic.html">← 回客厅</a><a href="./library/">动作素材库 ↗</a></header>
+    <div class="intro"><h1>摸摸多多</h1><p>用鼠标或手指轻轻划过它的头、背和尾巴。</p></div>
+    <section class="portrait-stage" id="pet-stage" aria-label="多多的休息角">
+      <div class="cushion" aria-hidden="true"></div>
+      <canvas id="pet-cat" aria-hidden="true"></canvas>
+      <div class="contact" id="contact" aria-hidden="true" hidden></div>
+      <p class="loading" id="pet-loading" role="status">多多正在过来…</p>
+      <div class="scene-controls">
+        <button type="button" id="pet-night" aria-pressed="false">夜灯</button>
+        <button type="button" id="pet-expand" aria-pressed="false">沉浸</button>
+      </div>
+    </section>
+    <section class="pet-controls" aria-label="抚摸操作">
+      <div class="pet-buttons">
+        <button type="button" data-stroke="head" disabled>摸头</button>
+        <button type="button" data-stroke="back" disabled>顺背</button>
+        <button type="button" data-stroke="tail" disabled>碰尾巴</button>
+      </div>
+      <button type="button" id="pet-sound" aria-pressed="false" disabled>呼噜声：关</button>
+    </section>
+    <p class="feedback" id="pet-feedback" role="status">多多趴着休息。</p>
+  </main>
+  <script type="module" src="./pet.mjs?v=14"></script>
+</body>
+</html>

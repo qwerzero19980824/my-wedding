@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>多多 · 动作素材库</title><link rel="stylesheet" href="./library.css?v=7"></head>
+<body>
+<header><a href="../realistic.html">← 回到多多身边</a><span>DUODUO / 动作素材库</span></header>
+<main>
+<div class="intro"><p class="eyebrow">A GROWING LITTLE LIFE</p><h1>把多多的小习惯，慢慢收集起来。</h1><p>生成动作、照片、录音和视频，放在一起。先看看、听听，再决定用在哪个动作。</p></div>
+<section class="upload" id="drop-zone" aria-label="导入本地素材">
+ <div><h2>加入多多的素材</h2><p>图片、录音、视频均可。只保存在这台电脑的当前浏览器，不上传。</p></div>
+ <button class="primary" id="choose-files" type="button">选择素材</button><input id="files" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,audio/*,video/*" multiple hidden>
+ <p class="help">也可以把文件拖到这里。视频可播放、定位并截取当前帧。单个文件不超过 200 MB。</p>
+</section>
+<p id="status" role="status" aria-live="polite">正在打开本地素材库…</p>
+<nav aria-label="素材库分类"><button data-tab="mine" aria-pressed="true">我的素材 <span id="count">0</span></button><button data-tab="actions" aria-pressed="false">动作目录</button><button data-tab="builtins" aria-pressed="false">生成素材与声音</button><label>筛选 <select id="filter"><option value="all">全部类型</option><option value="image">图片</option><option value="audio">录音</option><option value="video">视频</option></select></label></nav>
+<section id="mine" aria-label="我的素材"><div id="local-grid" class="grid"></div><p id="empty">还没有导入素材。可以先加入一张多多的照片，或一段它的叫声。</p><p class="help">导入图片和视频先作为动作参考，不会直接替换猫咪。录音可以选择片段并设为喵叫。浏览器数据需要备份时，请逐个下载原文件；清除网站数据会移除本地库。</p><button id="restore-voice">恢复示范猫叫</button></section>
+<section id="actions" aria-label="动作目录" hidden><div id="action-grid" class="grid"></div></section>
+<section id="builtins" aria-label="生成素材与声音" hidden><div id="builtin-grid" class="grid"></div></section>
+</main>
+<dialog id="viewer"><form method="dialog"><button class="close" aria-label="关闭素材预览">×</button></form><h2 id="view-title"></h2><div id="preview"></div><p id="metadata"></p>
+ <div id="video-tools" hidden><button id="capture">把当前帧存为图片</button><span id="frame-time"></span></div>
+ <div id="edit-tools"><label>动作标签 <select id="tag"><option value="reference">外形参考</option><option value="meow">喵叫 / 张嘴</option><option value="doze">打瞌睡 / 睡觉</option><option value="walk">走路 / 奔跑</option><option value="nuzzle">蹭蹭</option><option value="groom">理毛</option><option value="other">其他动作</option></select></label><label>备注<textarea id="notes" rows="2" placeholder="例如：轻轻叫主人、睡醒时的哈欠"></textarea></label><button id="save">保存标签与备注</button></div>
+ <div id="audio-tools" hidden><p>选取喵叫片段（最多 6.5 秒）</p><label>开始 <input id="clip-start" type="number" min="0" step="0.05" value="0"> 秒</label><label>结束 <input id="clip-end" type="number" min="0.1" step="0.05" value="1"> 秒</label><button id="bind-voice">设为多多的喵叫</button></div>
+ <a id="download" class="download" download>下载原文件</a><p id="view-status" role="status"></p>
+</dialog>
+<footer>所有角色都叫多多。<a href="./README.md">素材说明与声音来源</a><a href="../tests/visual-review.html">连续画面验收</a></footer>
+<script type="module" src="./library.mjs?v=13"></script>
+</body></html>

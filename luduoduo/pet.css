@@ -1,0 +1,72 @@
+:root {
+  color-scheme: light;
+  --paper: #f1efe7;
+  --ink: #343b32;
+  --muted: #5c6659;
+  --line: #9da696;
+  --control: #e2e7db;
+  --stage: #dbe1d2;
+  --cushion: #b7c5ad;
+  --beam: #faf4d9b0;
+  --cat-light: none;
+  font: 15px/1.55 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); }
+body.night {
+  color-scheme: dark;
+  --paper: #222a33;
+  --ink: #f1eadd;
+  --muted: #c8d0c6;
+  --line: #7d8b86;
+  --control: #374541;
+  --stage: #293d45;
+  --cushion: #526e67;
+  --beam: #bacfda40;
+  --cat-light: brightness(.73) saturate(.84);
+}
+.pet-home { width: min(100% - 36px, 960px); margin: auto; padding: 20px 0; }
+.topbar, .pet-controls, .pet-buttons, .scene-controls { display: flex; gap: 10px; align-items: center; }
+.topbar, .pet-controls { justify-content: space-between; }
+a { color: inherit; text-underline-offset: .24em; }
+.topbar a, .intro p, .feedback { color: var(--muted); }
+.intro { margin: 18px 0; }
+h1 { margin: 0; font: 400 clamp(30px, 5vw, 52px)/1.15 Georgia, "Songti SC", serif; }
+.intro p, .feedback { margin: 8px 0 0; }
+.portrait-stage {
+  position: relative;
+  height: clamp(285px, 55vw, 500px);
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--line);
+  border-radius: 44px 44px 18px 18px;
+  background: linear-gradient(145deg, var(--beam), transparent 45%), var(--stage);
+  touch-action: none;
+}
+.cushion {
+  position: absolute;
+  inset: 42% 7% 17%;
+  border-radius: 44% / 34%;
+  border: 2px solid #34473928;
+  background: repeating-linear-gradient(90deg, #263d3210 0 1px, transparent 1px 4px), var(--cushion);
+  box-shadow: inset 0 12px 24px #fff3, 0 18px 24px #29352b32;
+  pointer-events: none;
+}
+#pet-cat { position: absolute; inset: 0; width: 100%; height: 100%; filter: var(--cat-light); pointer-events: none; }
+.contact { position: absolute; width: 25px; height: 25px; border: 2px solid #fff8e8; box-shadow: 0 0 0 1px #4a4e3e66; border-radius: 50%; pointer-events: none; }
+.scene-controls { position: absolute; right: 16px; top: 14px; }
+button { min-height: 42px; padding: 7px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--control); color: var(--ink); font: inherit; cursor: pointer; }
+button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--muted); }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.pet-controls { flex-wrap: wrap; margin-top: 14px; }
+.pet-buttons { flex-wrap: wrap; }
+.loading { position: absolute; inset: 45% 8% auto; text-align: center; }
+.immersive .pet-home { width: min(100% - 24px, 1400px); }
+.immersive .portrait-stage { height: max(clamp(285px, 55vw, 500px), calc(100dvh - 215px)); }
+@media (max-width: 480px) {
+  .pet-home { width: calc(100% - 24px); padding-top: 12px; }
+  .portrait-stage { border-radius: 27px 27px 14px 14px; }
+  .scene-controls { right: 9px; top: 9px; }
+  button { min-height: 44px; padding-inline: 10px; }
+}

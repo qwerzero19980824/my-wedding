@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f3ee">
+  <link rel="icon" href="data:,">
+  <title>多多 · 就在你身边</title>
+  <link rel="stylesheet" href="./realistic.css?v=11">
+  <link rel="stylesheet" href="./room.css?v=14">
+</head>
+<body>
+  <div id="room-backdrop" aria-hidden="true"><div class="room-window"><i></i></div><div class="room-floor"></div><div class="window-light"></div></div>
+  <header class="masthead"><a href="./realistic.html">撸多多 <span>/ DUODUO</span></a><a class="library-link" href="./library/">动作素材库 ↗</a><a class="local" href="../travel/">返回旅行唱片</a></header>
+  <main>
+    <div class="heading"><p class="eyebrow">A LITTLE LIFE, AT HOME</p><h1>多多的小日子。</h1><p>点地面叫它过来，也可以点家具，陪它慢慢探索这个家。</p></div>
+    <section class="time-panel" data-ui aria-label="房间时间">
+      <div class="time-heading"><span id="rhythm-label">自然流逝</span><output id="room-time" for="time-slider">--:--</output><div class="day-switch" role="group" aria-label="白天晚上切换"><button type="button" data-hour="9">白天</button><button type="button" data-hour="23">夜晚</button></div></div>
+      <label class="sr-only" for="time-slider">一天中的时间</label><input id="time-slider" type="range" min="0" max="1439" step="1" value="540" aria-valuetext="09:00">
+      <div class="time-ticks" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+      <div class="time-bottom"><p id="rhythm-note">多多的作息随房间时间变化。</p><div role="group" aria-label="时间流速"><button type="button" data-time-mode="natural">本机时间</button><button type="button" data-time-mode="preview">预览一天</button><button type="button" data-time-mode="manual">停住时间</button></div></div>
+    </section>
+    <div id="room-furniture" aria-label="房间家具"></div><div id="room-front" hidden aria-hidden="true"></div>
+    <section class="companion" aria-label="多多互动区域">
+      <div class="stage" id="stage" aria-busy="true">
+        <div class="shadow" aria-hidden="true"></div>
+        <canvas id="cat" tabindex="0" role="img" aria-label="多多：轻点整页空地让多多过来，双击空地奔跑，双击多多蹭蹭；轻点头部抚摸，拖动身体移动。C 到身边并回应，方向键移动，空格抚摸，R 跑一圈，J 跳跃，N 蹭蹭，T 吐舌，M 喵叫，D 打瞌睡，Y 哈欠，Escape 收起道具。"></canvas>
+        <canvas id="props" aria-hidden="true"></canvas>
+        <div id="cat-hit" aria-hidden="true"></div>
+        <div id="loading" role="status">多多正在过来…</div>
+      </div>
+      <aside class="panel">
+        <div class="presence"><i></i><span id="state-label" role="status" aria-live="polite">正在认识你</span></div>
+        <h2 id="mood-title">它注意到你了。</h2>
+        <p id="mood-note">不用一直晃动鼠标。把手停一会儿，多多会慢慢转过来看你。</p>
+        <a class="pet-entry" href="./pet.html">摸摸多多 <span>↗</span></a>
+        <div class="recall-controls"><p class="ground-hint">轻点地面，叫多多过来</p><button id="roam" type="button" aria-pressed="true">自由闲逛：开</button></div>
+        <p id="temperament-note" class="temperament-note">多多还想陪你玩一会儿</p>
+        <div class="movement-controls"><button id="gait" type="button" aria-pressed="false">步伐：慢慢走</button><button id="run" type="button">继续跑一圈 ↗</button></div>
+        <div class="divider"></div>
+        <details class="room-places"><summary>去哪里待一会儿</summary><div class="place-actions"><button type="button" data-place="nest">猫窝 · 打盹</button><button type="button" data-place="tree">猫爬架 · 看看</button><button type="button" data-place="bed">床 · 休息</button><button type="button" data-place="wardrobe">衣柜 · 探索</button><button type="button" id="leave-place">回到地面</button></div></details>
+        <p class="label">陪它待一会儿</p>
+        <div class="tools" role="group" aria-label="互动道具">
+          <button type="button" data-tool="hand" aria-pressed="true"><span>♡</span>摸摸头<small>在头顶轻轻滑动</small></button>
+          <button type="button" data-tool="feather" aria-pressed="false"><span>⌁</span>逗猫棒<small>靠近多多，轻轻一跃</small></button>
+          <button type="button" data-tool="laser" aria-pressed="false"><span>⊙</span>激光灯<small>移动红点，停下等它扑</small></button>
+          <button type="button" data-tool="ball" aria-pressed="false"><span>○</span>小毛球<small>轻点地面，滚给它</small></button>
+        </div>
+        <p id="gaze-mode" role="status">鼠标停在多多身上 5 秒，解锁目光跟随</p>
+        <div class="small-actions"><button type="button" data-action="loaf">趴着歇会儿</button><button type="button" data-action="stretch">伸个懒腰</button><button type="button" data-action="curl">蜷起来</button><button type="button" data-action="meow">喵一声</button><button type="button" data-action="mouth">张张嘴</button><button type="button" data-action="yawn">打哈欠</button><button type="button" data-action="doze">打瞌睡</button><button type="button" data-action="nuzzle">蹭蹭你</button><button type="button" data-action="tongue">吐吐舌</button><button type="button" data-action="paw">伸伸爪</button><button type="button" data-action="jump">跳一下</button><button type="button" data-action="groom">理理毛</button><button type="button" data-action="sleep">打个盹</button></div>
+        <div class="voice-controls"><button id="voice-toggle" type="button" aria-pressed="true">声音：开</button><a href="./library/">换成多多的录音 ↗</a></div>
+        <p id="voice-status" class="voice-status" role="status">声音会在点击“喵一声”后播放。</p>
+        <div class="divider"></div>
+        <div class="quiet-controls"><button id="pause" type="button" aria-pressed="false">暂停</button><button id="hide" type="button" aria-pressed="false">隐藏</button><button id="reset" type="button">回到中间</button></div>
+        <details id="inspect"><summary>查看交互细节</summary><dl><dt>眼球方向</dt><dd id="eye-value">0, 0</dd><dt>头部方向</dt><dd id="head-value">0, 0</dd><dt>运动状态</dt><dd id="motion-value">静坐</dd><dt>眨眼</dt><dd id="blink-value">睁眼</dd><dt>捕猎阶段</dt><dd id="hunt-value">观察</dd></dl><p>照片素材、生成过渡帧与二维局部变形；尚非完整三维模型。</p><a href="./tests/continuity-review.html">连贯性与重影逐帧复查 ↗</a> · <a href="./tests/gait-review.html">行走起停复查 ↗</a> · <a href="./tests/rest-review.html">趴卧与休息复查 ↗</a></details>
+      </aside>
+    </section>
+    <div class="understage"><span>轻点地面走近互动 · 再点一处改道 · 双击地面奔跑 · 停留 5 秒解锁目光跟随</span><span>C 到身边 / 空格抚摸 / 方向键移动</span></div>
+  </main>
+  <footer>有光，有一张软垫，也有你。<span>拖动时间条体验一天</span></footer>
+  <script type="module" src="./duoduo.js?v=14"></script>
+</body>
+</html>
